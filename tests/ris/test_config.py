@@ -4,6 +4,7 @@
 # https://github.com/DMTF/python-redfish-library/blob/main/LICENSE.md
 
 # -*- encoding: utf-8 -*-
+import os
 import tempfile
 import textwrap
 import unittest
@@ -58,3 +59,23 @@ class TestAutoConfigParser(unittest.TestCase):
             acp.save()
             dump = "{tmpdir}/config2.ini".format(tmpdir=tmpdirname)
             acp.save(dump)
+            self.assertTrue(os.path.isfile(dump))
+
+    def test_save_to_requested_filename(self):
+        with tempfile.TemporaryDirectory() as tmpdirname:
+            cfgfile = "{tmpdir}/config.ini".format(tmpdir=tmpdirname)
+            dump = "{tmpdir}/config2.ini".format(tmpdir=tmpdirname)
+            acp = AutoConfigParser(cfgfile)
+            acp._ac__username = "admin"
+            acp.save(dump)
+            self.assertTrue(os.path.isfile(dump))
+            self.assertFalse(os.path.exists(cfgfile))
+            with open(dump) as saved:
+                self.assertIn("username = admin", saved.read())
+
+            # A filename passed only to save should also work.
+            dump2 = "{tmpdir}/config3.ini".format(tmpdir=tmpdirname)
+            acp = AutoConfigParser()
+            acp._ac__username = "admin"
+            acp.save(dump2)
+            self.assertTrue(os.path.isfile(dump2))

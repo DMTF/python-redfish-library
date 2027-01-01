@@ -74,6 +74,18 @@ class TestRedFishClient(unittest.TestCase):
 
         self.assertEqual(client.root, json.loads(dummy_root_data))
 
+    @mock.patch("requests.Session.request")
+    def test_put_to_gzip_encoded_resource(self, mocked_request: mock.Mock) -> None:
+        # The resource is served with "Content-Encoding: gzip"; requests has already decoded the content
+        mocked_request.return_value = mock.Mock(
+            content=b'{"Value": 1}', status_code=200, headers={"content-encoding": "gzip"}
+        )
+        client = redfish_client(base_url=self.base_url, check_connectivity=False)
+        response = client.put("/redfish/v1/Resource", body={"Value": 2})
+        self.assertEqual(response.status, 200)
+        self.assertEqual(mocked_request.call_args[0][0], "PUT")
+        self.assertEqual(mocked_request.call_args[1]["data"], '{"Value": 2}')
+
 
 if __name__ == "__main__":
     unittest.main()

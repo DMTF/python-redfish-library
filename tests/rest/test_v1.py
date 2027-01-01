@@ -86,6 +86,20 @@ class TestRedFishClient(unittest.TestCase):
         self.assertEqual(mocked_request.call_args[0][0], "PUT")
         self.assertEqual(mocked_request.call_args[1]["data"], '{"Value": 2}')
 
+    @mock.patch("requests.Session.request")
+    def test_string_body(self, mocked_request: mock.Mock) -> None:
+        mocked_request.return_value = mock.Mock(content=b"", status_code=204, headers={})
+        client = redfish_client(base_url=self.base_url, check_connectivity=False)
+        response = client.post("/redfish/v1/Oem/Action", body="unstructured text")
+        self.assertEqual(response.status, 204)
+        self.assertEqual(mocked_request.call_args[1]["data"], b"unstructured text")
+        self.assertEqual(mocked_request.call_args[1]["headers"]["Content-Type"], "text/plain")
+        client.post("/redfish/v1/Oem/Action", body="a=b", headers={"Content-Type": "application/x-www-form-urlencoded"})
+        self.assertEqual(mocked_request.call_args[1]["data"], b"a=b")
+        self.assertEqual(
+            mocked_request.call_args[1]["headers"]["Content-Type"], "application/x-www-form-urlencoded"
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

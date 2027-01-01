@@ -848,6 +848,11 @@ class RestClientBase(object):
             elif isinstance(body, bytes):
                 headers['Content-Type'] = 'application/octet-stream'
                 body = body
+            elif isinstance(body, str):
+                # Unstructured body; send as provided unless the caller named the content type
+                if 'content-type' not in set(k.lower() for k in headers):
+                    headers['Content-Type'] = 'text/plain'
+                body = body.encode('utf-8')
             else:
                 headers['Content-Type'] = 'application/x-www-form-urlencoded'
                 body = urlencode(body)

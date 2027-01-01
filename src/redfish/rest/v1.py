@@ -10,7 +10,6 @@
 
 import sys
 import time
-import gzip
 import json
 import base64
 import logging
@@ -23,7 +22,6 @@ from redfish.messages import *
 from collections import (OrderedDict)
 
 from urllib.parse import urlparse, urlencode, quote
-from io import StringIO
 
 from requests_toolbelt import MultipartEncoder
 
@@ -850,31 +848,14 @@ class RestClientBase(object):
             elif isinstance(body, bytes):
                 headers['Content-Type'] = 'application/octet-stream'
                 body = body
+            elif isinstance(body, str):
+                # Unstructured body; send as provided unless the caller named the content type
+                if 'content-type' not in set(k.lower() for k in headers):
+                    headers['Content-Type'] = 'text/plain'
+                body = body.encode('utf-8')
             else:
                 headers['Content-Type'] = 'application/x-www-form-urlencoded'
                 body = urlencode(body)
-
-            if method == 'PUT':
-                resp = self._rest_request(path=path, timeout=timeout, max_retry=max_retry)
-
-                try:
-                    if resp.getheader('content-encoding') == 'gzip':
-                        buf = StringIO()
-                        gfile = gzip.GzipFile(mode='wb', fileobj=buf)
-
-                        try:
-                            gfile.write(str(body))
-                        finally:
-                            gfile.close()
-
-                        compresseddata = buf.getvalue()
-                        if compresseddata:
-                            data = bytearray()
-                            data.extend(memoryview(compresseddata))
-                            body = data
-                except BaseException as excp:
-                    LOGGER.error('Error occur while compressing body: %s', excp)
-                    raise
 
         query_str = None
         if args:
